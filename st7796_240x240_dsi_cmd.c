@@ -9,7 +9,6 @@
  */
 #ifndef BUILD_LK
 #include <linux/string.h>
-#include <linux/delay.h>
 #endif
 
 #include "lcm_drv.h"
