@@ -89,6 +89,17 @@ sed -i 's/^CONFIG_LCT_SIM_CHECK=y/# CONFIG_LCT_SIM_CHECK is not set/' "$DC"
 sed -i 's/^CONFIG_LCT_DEVINFO_SUPPORT=y/# CONFIG_LCT_DEVINFO_SUPPORT is not set/' "$DC"
 grep -E 'IMGSENSOR|FLASHLIGHT|LCT_SIM_CHECK|LCT_DEVINFO|LCT_CAMERA' "$DC"
 
+echo "== 6d) 关闭本机不匹配的传感器与触摸驱动 =="
+# 传感器（Moto 用博世 BMA253 / LTR778，本机不是这套）
+sed -i 's/^CONFIG_CUSTOM_KERNEL_ACCELEROMETER=y/# CONFIG_CUSTOM_KERNEL_ACCELEROMETER is not set/' "$DC"
+sed -i 's/^CONFIG_CUSTOM_KERNEL_ALSPS=y/# CONFIG_CUSTOM_KERNEL_ALSPS is not set/' "$DC"
+sed -i 's/^CONFIG_LCT_MTK_BMA253_NEW=y/# CONFIG_LCT_MTK_BMA253_NEW is not set/' "$DC"
+sed -i 's/^CONFIG_LCT_LTR778_NEW=y/# CONFIG_LCT_LTR778_NEW is not set/' "$DC"
+# 触摸（Moto 用 GT917D / HX8527，本机是 ST16XX）
+sed -i 's/^CONFIG_TOUCHSCREEN_MTK_LCT_HX8527=y/# CONFIG_TOUCHSCREEN_MTK_LCT_HX8527 is not set/' "$DC"
+sed -i 's/^CONFIG_TOUCHSCREEN_MTK_LCT_GT917D=y/# CONFIG_TOUCHSCREEN_MTK_LCT_GT917D is not set/' "$DC"
+grep -E 'ACCELEROMETER|ALSPS|BMA253|LTR778|HX8527|GT917D' "$DC"
+
 echo "== 6c) 兜底：把 devinfo 记录函数改成空操作 =="
 python3 - "$K/drivers/misc/mediatek/lct_devinfo/dev_info.c" <<'PYEOF'
 import os, sys
