@@ -66,8 +66,13 @@ PYEOF
 
 echo "== 6) defconfig =="
 DC="$K/arch/arm64/configs/nicklaus_defconfig"
-grep -q 'CONFIG_MTK_LCM=y' "$DC" || printf '\nCONFIG_MTK_LCM=y\n' >> "$DC"
-grep -q 'CONFIG_CUSTOM_KERNEL_LCM' "$DC" || printf 'CONFIG_CUSTOM_KERNEL_LCM="%s"\n' "$NAME" >> "$DC"
+grep -q '^CONFIG_MTK_LCM=y' "$DC" || printf '\nCONFIG_MTK_LCM=y\n' >> "$DC"
+if grep -q '^CONFIG_CUSTOM_KERNEL_LCM=' "$DC"; then
+  sed -i "s|^CONFIG_CUSTOM_KERNEL_LCM=.*|CONFIG_CUSTOM_KERNEL_LCM=\"$NAME\"|" "$DC"
+else
+  printf 'CONFIG_CUSTOM_KERNEL_LCM="%s"\n' "$NAME" >> "$DC"
+fi
+grep -E '^CONFIG_MTK_LCM|^CONFIG_CUSTOM_KERNEL_LCM' "$DC"
 
 echo "== 7) 去掉 -Werror（老代码 + 新编译器会因 unused variable 中断）=="
 grep -q 'KBUILD_CFLAGS += -Wno-error' "$K/Makefile" || echo 'KBUILD_CFLAGS += -Wno-error' >> "$K/Makefile"
