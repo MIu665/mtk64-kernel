@@ -5,6 +5,7 @@ set -e
 K=${1:-kernel}
 LCM="$K/drivers/misc/mediatek/lcm"
 NAME=st7796_240x240_dsi_cmd
+LCM_NAME=st7796_eqvga_dsi_cmd
 GUARD=ST7796_240X240_DSI_CMD
 DRV_SRC="$(cd "$(dirname "$0")" && pwd)/st7796_240x240_dsi_cmd.c"
 
@@ -36,9 +37,9 @@ echo "== 4) 老 dtc 在新 gcc 下的 yylloc 重复定义 =="
 grep -q 'fcommon' "$K/scripts/dtc/Makefile" || echo 'HOSTCFLAGS += -fcommon' >> "$K/scripts/dtc/Makefile"
 
 echo "== 5) 修改 mt65xx_lcm_list.c =="
-python3 - "$LCM/mt65xx_lcm_list.c" "$NAME" "$GUARD" <<'PYEOF'
+python3 - "$LCM/mt65xx_lcm_list.c" "$NAME" "$GUARD" "$LCM_NAME" <<'PYEOF'
 import sys
-path, name, guard = sys.argv[1], sys.argv[2], sys.argv[3]
+path, name, guard, lcm_name = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 src = open(path, encoding="utf-8", errors="replace").read()
 if name in src:
     print("already patched")
@@ -57,7 +58,7 @@ for line in lines:
         out.append(line)
         continue
     if in_names and not done_name and line.strip() == "};":
-        out += ["#if defined(%s)" % guard, '\t"%s",' % name, "#endif"]
+        out += ["#if defined(%s)" % guard, '\t"%s",' % lcm_name, "#endif"]
         done_name = True
     out.append(line)
 open(path, "w", encoding="utf-8", newline="\n").write("\n".join(out))
