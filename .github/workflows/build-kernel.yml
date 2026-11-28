@@ -1,0 +1,39 @@
+name: build-mtk-arm64-kernel
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev unzip wget git python3
+      - name: clone kernel
+        run: git clone --depth 1 -b nougat-7.1.1-release-nicklaus https://github.com/MotorolaMobilityLLC/kernel-mtk.git kernel
+      - name: toolchain
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r10e-linux-x86_64.zip
+          unzip -q android-ndk-r10e-linux-x86_64.zip 'android-ndk-r10e/toolchains/aarch64-linux-android-4.9/*'
+      - name: patch
+        run: bash prepare.sh kernel
+      - name: config
+        run: |
+          export PATH="$PWD/android-ndk-r10e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-x86_64/bin:$PATH"
+          cd kernel && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- nicklaus_defconfig
+      - name: build
+        run: |
+          export PATH="$PWD/android-ndk-r10e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-x86_64/bin:$PATH"
+          cd kernel && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- -j$(nproc) Image 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel-arm64
+          if-no-files-found: warn
+          path: |
+            kernel/arch/arm64/boot/Image
+            kernel/vmlinux
+            kernel/System.map
+            kernel/build.log
