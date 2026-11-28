@@ -20,20 +20,26 @@ jobs:
       - name: patch
         run: bash prepare.sh kernel
       - name: config
+        working-directory: kernel
         run: |
-          export PATH="$PWD/android-ndk-r10e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-x86_64/bin:$PATH"
-          cd kernel && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- nicklaus_defconfig
+          export PATH="$GITHUB_WORKSPACE/android-ndk-r10e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-x86_64/bin:$PATH"
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out nicklaus_defconfig
       - name: build
+        working-directory: kernel
         run: |
-          export PATH="$PWD/android-ndk-r10e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-x86_64/bin:$PATH"
-          cd kernel && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- -j$(nproc) Image 2>&1 | tee build.log
+          set -o pipefail
+          export PATH="$GITHUB_WORKSPACE/android-ndk-r10e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-x86_64/bin:$PATH"
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out -j$(nproc) Image 2>&1 | tee out/build.log
+      - name: show log on failure
+        if: failure()
+        run: tail -60 kernel/out/build.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: kernel-arm64
           if-no-files-found: warn
           path: |
-            kernel/arch/arm64/boot/Image
-            kernel/vmlinux
-            kernel/System.map
-            kernel/build.log
+            kernel/out/arch/arm64/boot/Image
+            kernel/out/vmlinux
+            kernel/out/System.map
+            kernel/out/build.log
