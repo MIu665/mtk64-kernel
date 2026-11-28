@@ -76,14 +76,10 @@ fi
 grep -E '^CONFIG_MTK_LCM|^CONFIG_CUSTOM_KERNEL_LCM' "$DC"
 
 echo "== 6b) 关掉本机不存在的 Moto/LCT 专属功能 =="
-for opt in CONFIG_LCT_DEVINFO_SUPPORT CONFIG_LCT_CABC_MODE_SUPPORT \
-           CONFIG_LCT_HBM_SUPPORT CONFIG_LCT_CAPSENSOR_SUPPORT \
-           CONFIG_LCT_CUSTOM_KERNEL_CAPSENSOR CONFIG_LCT_CAPSENSOR_SX9310 \
-           CONFIG_LCT_FPS_ET320 CONFIG_LCT_SIM_CHECK CONFIG_LCT_RPMB_TRIGGER \
-           CONFIG_LCT_CAMERA_KERNEL; do
+for opt in CONFIG_LCT_DEVINFO_SUPPORT; do
   sed -i "s/^$opt=y/# $opt is not set/" "$DC"
 done
-grep -c 'is not set' "$DC"
+grep -E '^# CONFIG_LCT_DEVINFO_SUPPORT' "$DC" || echo "WARN: devinfo not disabled"
 
 echo "== 7) 去掉 -Werror（老代码 + 新编译器会因 unused variable 中断）=="
 grep -q 'KBUILD_CFLAGS += -Wno-error' "$K/Makefile" || echo 'KBUILD_CFLAGS += -Wno-error' >> "$K/Makefile"
