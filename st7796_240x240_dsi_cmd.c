@@ -132,7 +132,7 @@ static unsigned int lcm_compare_id(void)
 }
 
 LCM_DRIVER st7796_240x240_dsi_cmd_lcm_drv = {
-	.name		= "st7796_240x240_dsi_cmd",
+	.name		= "st7796_eqvga_dsi_cmd",
 	.set_util_funcs = lcm_set_util_funcs,
 	.get_params	= lcm_get_params,
 	.init		= lcm_init,
@@ -140,3 +140,4 @@ LCM_DRIVER st7796_240x240_dsi_cmd_lcm_drv = {
 	.resume		= lcm_resume,
 	.compare_id	= lcm_compare_id,
 };
+
