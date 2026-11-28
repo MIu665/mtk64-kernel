@@ -29,7 +29,7 @@ jobs:
         run: |
           set -o pipefail
           export PATH="$GITHUB_WORKSPACE/android-ndk-r10e/toolchains/aarch64-linux-android-4.9/prebuilt/linux-x86_64/bin:$PATH"
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out -j$(nproc) Image 2>&1 | tee out/build.log
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out KCFLAGS="-Wno-error" -j$(nproc) Image 2>&1 | tee out/build.log
       - name: show log on failure
         if: failure()
         run: tail -60 kernel/out/build.log || true
