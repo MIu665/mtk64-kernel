@@ -75,11 +75,39 @@ else
 fi
 grep -E '^CONFIG_MTK_LCM|^CONFIG_CUSTOM_KERNEL_LCM' "$DC"
 
-echo "== 6b) 关掉本机不存在的 Moto/LCT 专属功能 =="
-for opt in CONFIG_LCT_DEVINFO_SUPPORT; do
-  sed -i "s/^$opt=y/# $opt is not set/" "$DC"
-done
-grep -E '^# CONFIG_LCT_DEVINFO_SUPPORT' "$DC" || echo "WARN: devinfo not disabled"
+echo "== 6b) 关闭本机不需要/不存在的功能：相机、闪光灯、SIM 检测、LCT devinfo =="
+# 相机（驱动与传感器都关，避免引用未定义符号）
+sed -i 's/^CONFIG_MTK_IMGSENSOR=y/# CONFIG_MTK_IMGSENSOR is not set/' "$DC"
+sed -i 's/^CONFIG_LCT_CAMERA_KERNEL=y/# CONFIG_LCT_CAMERA_KERNEL is not set/' "$DC"
+sed -i 's|^CONFIG_CUSTOM_KERNEL_IMGSENSOR=.*|CONFIG_CUSTOM_KERNEL_IMGSENSOR=""|' "$DC"
+# 闪光灯
+sed -i 's/^CONFIG_MTK_FLASHLIGHT=y/# CONFIG_MTK_FLASHLIGHT is not set/' "$DC"
+sed -i 's|^CONFIG_CUSTOM_KERNEL_FLASHLIGHT=.*|CONFIG_CUSTOM_KERNEL_FLASHLIGHT=""|' "$DC"
+# SIM 检测
+sed -i 's/^CONFIG_LCT_SIM_CHECK=y/# CONFIG_LCT_SIM_CHECK is not set/' "$DC"
+# LCT devinfo（会空指针崩溃）
+sed -i 's/^CONFIG_LCT_DEVINFO_SUPPORT=y/# CONFIG_LCT_DEVINFO_SUPPORT is not set/' "$DC"
+grep -E 'IMGSENSOR|FLASHLIGHT|LCT_SIM_CHECK|LCT_DEVINFO|LCT_CAMERA' "$DC"
+
+echo "== 6c) 兜底：把 devinfo 记录函数改成空操作 =="
+python3 - "$K/drivers/misc/mediatek/lct_devinfo/dev_info.c" <<'PYEOF'
+import os, sys
+p = sys.argv[1]
+if not os.path.exists(p):
+    print("dev_info.c not present, skip")
+    sys.exit(0)
+s = open(p, encoding="utf-8", errors="replace").read()
+if "patched: devinfo no-op" in s:
+    print("already patched")
+    sys.exit(0)
+old = "int devinfo_check_add_device(struct devinfo_struct *dev)\n{"
+if old in s:
+    s = s.replace(old, old + "\n\treturn 0; /* patched: devinfo no-op */", 1)
+    open(p, "w", encoding="utf-8", newline="\n").write(s)
+    print("devinfo_check_add_device -> no-op")
+else:
+    print("WARN: signature not found")
+PYEOF
 
 echo "== 7) 去掉 -Werror（老代码 + 新编译器会因 unused variable 中断）=="
 grep -q 'KBUILD_CFLAGS += -Wno-error' "$K/Makefile" || echo 'KBUILD_CFLAGS += -Wno-error' >> "$K/Makefile"
