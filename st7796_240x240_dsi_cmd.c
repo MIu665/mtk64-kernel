@@ -1,11 +1,11 @@
 /*
  * ST7796 240x240 MIPI DSI CMD mode LCM driver
  *
- * 逆向自 Onefive W1 (tinno_35g_b100) 原厂 32 位内核：
+ * Reverse-engineered from Onefive W1 (tinno_35g_b100) stock 32-bit kernel:
  *   LCM_DRIVER  @0xc9fc18
- *   get_params  @0xc039fb2c   -> 240x240, lcm_y=40, word_count=720,
- *                                vertical/horizontal_active=240, PLL_CLOCK=165
- *   init        @0xc039fc84   -> 初始化表 @0xc0ca7562（26 条，每条 0x42 字节）
+ *   get_params  @0xc039fb2c  -> 240x240, lcm_y=40, word_count=720,
+ *                               vertical/horizontal_active=240, PLL_CLOCK=165
+ *   init        @0xc039fc84  -> init table @0xc0ca7562 (26 entries, 0x42 bytes each)
  */
 #ifndef BUILD_LK
 #include <linux/string.h>
@@ -70,7 +70,7 @@ static void push_table(struct LCM_setting_table *table, unsigned int count,
 		case REGFLAG_END_OF_TABLE:
 			break;
 		default:
-			dsi_set_cmdq_V2(cmd, table[i].count, table[i].para_list,
+			lcm_util.dsi_set_cmdq_V2(cmd, table[i].count, table[i].para_list,
 					force_update);
 		}
 	}
@@ -116,9 +116,9 @@ static void lcm_init(void)
 
 static void lcm_suspend(void)
 {
-	dsi_set_cmdq_V2(0x28, 0, NULL, 1);
+	lcm_util.dsi_set_cmdq_V2(0x28, 0, NULL, 1);
 	MDELAY(120);
-	dsi_set_cmdq_V2(0x10, 0, NULL, 1);
+	lcm_util.dsi_set_cmdq_V2(0x10, 0, NULL, 1);
 }
 
 static void lcm_resume(void)
